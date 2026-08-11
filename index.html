@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Estructuras de Costos - Caso de Estudio</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --primary: #2563eb;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --border: #e5e7eb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.4;
+            margin: 0;
+            padding: 10px 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        header h1 { margin: 0 0 2px 0; font-size: 1.6rem; color: #1e3a8a; }
+        header p { margin: 0; font-size: 0.95rem; }
+
+        .panel-config {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 20px;
+            margin-bottom: 12px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 0.85rem;
+        }
+
+        .form-group input {
+            padding: 6px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 0.95rem;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .card h3 { margin: 0 0 4px 0; font-size: 0.8rem; color: #666; text-transform: uppercase; }
+        .card .value { font-size: 1.3rem; font-weight: bold; }
+
+        .neutral { color: var(--text-color); }
+        .positivo { color: var(--success); }
+        .negativo { color: var(--danger); }
+
+        .game-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        }
+
+        .narrativa {
+            font-size: 1rem;
+            margin-bottom: 15px;
+        }
+
+        .narrativa h3 {
+            margin: 0 0 8px 0;
+            font-size: 1.15rem;
+        }
+
+        .opciones {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            font-size: 0.95rem;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.2s;
+        }
+
+        button:hover { background-color: #1d4ed8; }
+        
+        button.start-btn {
+            background-color: #16a34a;
+            text-align: center;
+            font-weight: bold;
+        }
+        button.start-btn:hover { background-color: #15803d; }
+
+        button.restart {
+            background-color: #4b5563;
+            text-align: center;
+            margin-top: 5px;
+        }
+        button.restart:hover { background-color: #374151; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador de Decisiones: Estructuras de Costos</h1>
+        <p>Configura los parámetros del mercado y evalúa las decisiones de producción del gerente.</p>
+    </header>
+
+    <div class="panel-config" id="configPanel">
+        <div class="form-group">
+            <label for="paramCF">Costo Fijo Inicial ($ CF):</label>
+            <input type="number" id="paramCF" value="2000" min="0">
+        </div>
+        <div class="form-group">
+            <label for="paramP">Precio de Mercado por unidad ($ P):</label>
+            <input type="number" id="paramP" value="50" min="1">
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <div class="card">
+            <h3>Ingreso Total (IT)</h3>
+            <div class="value neutral" id="dispIT">$0</div>
+        </div>
+        <div class="card">
+            <h3>Costo Total (CT)</h3>
+            <div class="value neutral" id="dispCT">$0</div>
+        </div>
+        <div class="card">
+            <h3>Beneficio Neto</h3>
+            <div class="value" id="dispBeneficio">$0</div>
+        </div>
+    </div>
+
+    <div class="game-box">
+        <div class="narrativa" id="textoNarrativa"></div>
+        <div class="opciones" id="contenedorOpciones"></div>
+    </div>
+</div>
+
+<script>
+    let CF = 2000;
+    let P = 50;
+    let Q = 0;
+    let CV = 0;
+    let beneficioActual = 0;
+
+    const paramCF = document.getElementById('paramCF');
+    const paramP = document.getElementById('paramP');
+    const dispIT = document.getElementById('dispIT');
+    const dispCT = document.getElementById('dispCT');
+    const dispBeneficio = document.getElementById('dispBeneficio');
+    const textoNarrativa = document.getElementById('textoNarrativa');
+    const contenedorOpciones = document.getElementById('contenedorOpciones');
+
+    // SOLUCIÓN: Detectar cambios en tiempo real en la fase de planificación
+    paramCF.addEventListener('input', () => {
+        if (!paramCF.disabled) actualizarMetricas(0, 0);
+    });
+    paramP.addEventListener('input', () => {
+        if (!paramP.disabled) actualizarMetricas(0, 0);
+    });
+
+    function bloquearConfig(bloquear) {
+        paramCF.disabled = bloquear;
+        paramP.disabled = bloquear;
+    }
+
+    function actualizarMetricas(cantidad, costoVariable, usarCostoFijoActual = false) {
+        let costoFijoBase = parseFloat(paramCF.value) || 0;
+        
+        if (usarCostoFijoActual) {
+            CF = costoFijoBase;
+        } else {
+            CF = costoFijoBase;
+        }
+        
+        P = parseFloat(paramP.value) || 0;
+        Q = cantidad;
+        CV = costoVariable;
+
+        let IT = Q * P;
+        let CT = CF + CV;
+        beneficioActual = IT - CT;
+
+        dispIT.innerText = `$${IT}`;
+        dispCT.innerText = `$${CT}`;
+        dispBeneficio.innerText = `$${beneficioActual}`;
+
+        if (beneficioActual > 0) {
+            dispBeneficio.className = "value positivo";
+        } else if (beneficioActual < 0) {
+            dispBeneficio.className = "value negativo";
+        } else {
+            dispBeneficio.className = "value neutral";
+        }
+    }
+
+    const nodos = {
+        configuracion: {
+            obtenerTexto: () => `<h3>Fase de Planificación</h3>Establece el <strong>Costo Fijo Inicial</strong> y el <strong>Precio de Mercado</strong> en el panel superior.<br><br>Cuando tengas listo el escenario económico que deseas evaluar con tus estudiantes, presiona el botón de abajo para iniciar el caso de estudio en base a dichos parámetros.`,
+            opciones: [
+                { text: "Iniciar Simulación con estos parámetros", destino: "inicio", destinoTipo: "normal" }
+            ]
+        },
+        inicio: {
+            obtenerTexto: () => `Eres el Gerente de Operaciones de una planta manufacturera. Actualmente enfrentas un <strong>Costo Fijo de $${paramCF.value}</strong> debido al alquiler de la infraestructura. El precio internacional de mercado de tu producto está fijado en <strong>$${paramP.value} por unidad</strong>.<br><br>Debes tomar la primera decisión estratégica del trimestre: ¿Con qué escala de equipo operativo decides arrancar la producción?`,
+            opciones: [
+                { text: "Contratar un equipo pequeño (Produce 50 unidades, Costo Variable = $500)", destino: "escala_pequena", efecto: () => actualizarMetricas(50, 500) },
+                { text: "Contratar un equipo grande (Produce 120 unidades, Costo Variable = $2000)", destino: "escala_grande", efecto: () => actualizarMetricas(120, 2000) }
+            ]
+        },
+        escala_pequena: {
+            obtenerTexto: () => `Tu planta está operando a escala reducida (50 unidades). Un distribuidor regional te contacta de emergencia solicitando expandir tu producción inmediatamente para cubrir un pedido extra de corto plazo. ¿Cómo procedes?`,
+            opciones: [
+                { text: "Forzar el equipo actual pagando horas extra (Produce 80 unidades ineficientemente por $1800)", destino: "fin_horas_extra", efecto: () => actualizarMetricas(80, 1800) },
+                { text: "Adquirir maquinaria adicional duplicando tu Costo Fijo (Produce 150 unidades, Costo Variable = $1500)", destino: "fin_maquinaria_nueva", efecto: () => {
+                    let cfOriginal = parseFloat(paramCF.value);
+                    paramCF.value = cfOriginal * 2;
+                    actualizarMetricas(150, 1500, true);
+                    paramCF.dataset.oldCf = cfOriginal;
+                }}
+            ]
+        },
+        escala_grande: {
+            obtenerTexto: () => `Tu escala de producción inicial es alta (120 unidades). Al ver el volumen, la junta directiva te presiona para seguir aumentando el rendimiento inmediatamente. Sin embargo, no hay espacio físico para ampliar la planta de inmediato. ¿Qué haces?`,
+            opciones: [
+                { text: "Contratar más trabajadores para maximizar el volumen (Produce 140 unidades, Costo Variable = $4500)", destino: "fin_saturacion", efecto: () => actualizarMetricas(140, 4500) },
+                { text: "Mantener el volumen actual y concentrarse en optimizar procesos (Produce 120 unidades, Costo Variable = $1500)", destino: "fin_optimizacion", efecto: () => actualizarMetricas(120, 1500) }
+            ]
+        },
+        fin_horas_extra: {
+            obtenerTexto: () => {
+                if (beneficioActual > 0) {
+                    return `<h3>Resultado: Rendimientos Decrecientes con Margen</h3>Aceptaste el pedido pagando horas extra. Aunque el <strong>Costo Marginal (CMg)</strong> se elevó debido a las ineficiencias operativas, el alto precio de mercado de $${paramP.value} logró absorber el impacto, generando un beneficio neto de $${beneficioActual}. Sin embargo, operar de manera ineficiente limita tu potencial de optimización.`;
+                } else {
+                    return `<h3>Resultado: Pérdida por Rendimientos Decrecientes</h3>Aceptaste el pedido forzando el factor trabajo. El <strong>Costo Marginal (CMg)</strong> de las últimas unidades producidas fue superior al precio de venta de $${paramP.value}. Forzar la capacidad instalada destruyó tu rentabilidad, empujando tus beneficios a terreno negativo ($${beneficioActual}).`;
+                }
+            },
+            opciones: [{ text: "Modificar Parámetros y Probar otro escenario", destino: "reiniciar" }]
+        },
+        fin_maquinaria_nueva: {
+            obtenerTexto: () => {
+                if (beneficioActual > 0) {
+                    return `<h3>Resultado: Expansión Exitosa a Gran Escala</h3>Duplicar tus costos fijos fue una apuesta arriesgada, pero el mercado respondió. Al producir 150 unidades con un costo variable bajo, lograste generar economías de escala y tu <strong>Costo Medio Total (CMeT)</strong> se mantuvo por debajo del precio, resultando en un beneficio neto positivo de $${beneficioActual}.`;
+                } else {
+                    return `<h3>Resultado: Trampa de Sobrecapacidad</h3>Duplicar los costos fijos expandió tu capacidad técnica, pero el volumen de ventas no fue suficiente para diluir la carga de la nueva estructura de costos fijos. Tu <strong>Costo Medio Total (CMeT)</strong> terminó por encima de los $${paramP.value} por unidad, provocando pérdidas estructurales de $${beneficioActual}.`;
+                }
+            },
+            opciones: [{ text: "Modificar Parámetros y Probar otro escenario", destino: "reiniciar" }]
+        },
+        fin_saturacion: {
+            obtenerTexto: () => {
+                if (beneficioActual > 0) {
+                    return `<h3>Resultado: Saturación Absorbida</h3>Introducir más trabajadores en un espacio fijo causó ineficiencias y elevó el costo variable de forma aguda. Afortunadamente, tus condiciones iniciales te permitieron cerrar con un saldo a favor de $${beneficioActual}. A pesar de la ganancia, estás sobreutilizando los factores de producción de forma económicamente ineficiente.`;
+                } else {
+                    return `<h3>Resultado: Ley de Rendimientos Decrecientes</h3>La ley microeconómica operó con fuerza. Meter más personal en un espacio limitado provocó congestión y cuellos de botella. Aunque la producción subió a 140 unidades, el costo variable se disparó de forma desproporcionada, transformando el negocio en pérdidas netas de $${beneficioActual}.`;
+                }
+            },
+            opciones: [{ text: "Modificar Parámetros y Probar otro escenario", destino: "reiniciar" }]
+        },
+        fin_optimizacion: {
+            obtenerTexto: () => {
+                if (beneficioActual > 0) {
+                    return `<h3>Resultado: Maximización Eficiente</h3>¡Excelente decisión gerencial! Identificaste que expandir el volumen físico a la fuerza rompería la rentabilidad. Al concentrarte en optimizar la curva de aprendizaje, redujiste el Costo Variable Medio, logrando una brecha óptima entre el Ingreso Total y el Costo Total, asegurando un beneficio de $${beneficioActual}.`;
+                } else {
+                    return `<h3>Resultado: Optimización Insuficiente</h3>Mantuviste el volumen y redujiste los costos variables mediante la eficiencia, lo cual fue correcto. Sin embargo, tus costos fijos iniciales son tan altos en relación con el precio del mercado que ni siquiera optimizando la producción al máximo lograste cubrir el déficit, cerrando con $${beneficioActual}. Necesitas un precio de venta mayor o renegociar costos fijos.`;
+                }
+            },
+            opciones: [{ text: "Modificar Parámetros y Probar otro escenario", destino: "reiniciar" }]
+        }
+    };
+
+    function irAlNodo(idNodo) {
+        if (idNodo === "reiniciar") {
+            if (paramCF.dataset.oldCf) {
+                paramCF.value = paramCF.dataset.oldCf;
+                delete paramCF.dataset.oldCf;
+            }
+            bloquearConfig(false);
+            actualizarMetricas(0, 0);
+            irAlNodo("configuracion");
+            return;
+        }
+
+        if (idNodo === "configuracion") {
+            bloquearConfig(false);
+        } else {
+            bloquearConfig(true);
+        }
+
+        const nodo = nodos[idNodo];
+        textoNarrativa.innerHTML = nodo.obtenerTexto();
+        contenedorOpciones.innerHTML = "";
+
+        nodo.opciones.forEach(opc => {
+            const btn = document.createElement('button');
+            btn.innerHTML = opc.text;
+            
+            if (idNodo === "configuracion") {
+                btn.className = "start-btn";
+            } else if (idNodo.startsWith('fin_')) {
+                btn.className = "restart";
+            }
+            
+            btn.onclick = () => {
+                if (opc.efecto) opc.efecto();
+                irAlNodo(opc.destino);
+            };
+            contenedorOpciones.appendChild(btn);
+        });
+    }
+
+    actualizarMetricas(0, 0);
+    irAlNodo("configuracion");
+</script>
+
+</body>
+</html>
